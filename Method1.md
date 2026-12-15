@@ -14,7 +14,7 @@ The cell then imports the necessary Python libraries for querying Euclid catalog
 !pip install --upgrade astroquery
 !{sys.executable} -m pip install --upgrade astroquery
 !{sys.executable} -m pip install pyvo
-#####-=-=-=-With a new ESA datalabs, execute the following -=-=-=-=-=-=
+#####----------------------------------------------------------------
 
 import sys
 # 1. Force-upgrade astroquery specifically within your notebook's kernel
