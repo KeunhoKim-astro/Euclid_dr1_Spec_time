@@ -1,1 +1,9 @@
+### 1. Install and Import Required Python Packages
 
+This cell sets up the Python environment for accessing and analyzing Euclid DR1 data through the ESA Euclid Archive and DataLabs.
+
+For a new ESA DataLabs environment, install or update the required packages (`astroquery` and `pyvo`) using the installation commands provided in the code cell. **Restart the Jupyter kernel after installation** to ensure the updated packages are loaded correctly.
+
+The cell then imports the necessary Python libraries for querying Euclid catalogs, accessing FITS files, handling astronomical coordinates and units, analyzing spectra, and visualizing data.
+
+**Note:** Package installation is generally required only when setting up a new environment or updating dependencies.
