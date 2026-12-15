@@ -7,3 +7,11 @@ For a new ESA DataLabs environment, install or update the required packages (`as
 The cell then imports the necessary Python libraries for querying Euclid catalogs, accessing FITS files, handling astronomical coordinates and units, analyzing spectra, and visualizing data.
 
 **Note:** Package installation is generally required only when setting up a new environment or updating dependencies.
+
+
+#####-=-=-=-With a new ESA datalabs, execute the following -=-=-=-=-=-=
+!pip install astroquery pyvo astropy matplotlib
+!pip install --upgrade astroquery
+!{sys.executable} -m pip install --upgrade astroquery
+!{sys.executable} -m pip install pyvo
+#####-=-=-=-With a new ESA datalabs, execute the following -=-=-=-=-=-=
