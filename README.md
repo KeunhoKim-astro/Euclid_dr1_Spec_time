@@ -1,1 +1,0 @@
-# Euclid_dr1_Spec_time
