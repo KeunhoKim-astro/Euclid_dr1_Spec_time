@@ -54,3 +54,20 @@ import matplotlib.pyplot as plt
 from astropy.visualization import astropy_mpl_style
 plt.style.use(astropy_mpl_style)
 ```
+
+
+### 2. Log In to the Euclid Archive
+
+This cell initializes a connection to the Euclid Archive using the `IDR` environment and authenticates the user with their Euclid account credentials.
+
+Enter your Euclid username and password when prompted. The password is entered securely using `getpass`, which prevents it from being displayed in the notebook.
+
+Successful authentication allows access to the Euclid DR1 data products available to your account.
+
+```python
+#=-=-=-=-=-=-=-=-=-=-=Logging to access dr1=-=-=-=-=-=-=-=-=-=
+Euclid = EuclidClass(environment='IDR')
+username = input("Euclid username: ")
+password = getpass.getpass("Password: ")
+Euclid.login(user=username, password=password)
+```
