@@ -151,3 +151,147 @@ with fits.open(source4_filepath) as hdul:
     hdu_number = int(hdul[hdu_index].name.split("_")[0])
     print(hdu_number)
 ```
+
+
+### 6. Verify the Exposure Time of the Combined Spectrum
+
+This cell compares the exposure time (`EXPTIME`) recorded in the combined 1D spectrum with the sum of the exposure times from its individual dither spectra.
+
+Using the previously extracted `hdu_number`, the code identifies the combined spectrum and its associated dither spectra within the FITS file. It then retrieves their exposure times from the FITS headers and calculates the total exposure time across all dithers.
+
+The output displays the number of dithers, the summed dither exposure time, the combined spectrum exposure time, and their difference. The `Match` result indicates whether the two exposure times agree within a numerical tolerance of 0.001 seconds.
+
+This check helps verify the consistency of the exposure-time information recorded in the Euclid DR1 spectral data products.
+
+```python
+with fits.open(source4_filepath) as hdul:
+
+    combined_exptime = hdul[f"{hdu_number}_COMBINED1D_SIGNAL"].header["EXPTIME"]
+
+    dither_exptimes = [
+        hdu.header["EXPTIME"]
+        for hdu in hdul
+        if hdu.name.startswith(f"{hdu_number}_DITH1D_")
+        and hdu.name.endswith("_SIGNAL")
+    ]
+
+    total_exptime = sum(dither_exptimes)
+
+    print("Number of dithers:", len(dither_exptimes))
+    print("Sum of dither EXPTIME:", total_exptime)
+    print("Combined EXPTIME:", combined_exptime)
+    print("Difference:", total_exptime - combined_exptime)
+    print("Match:", np.isclose(total_exptime, combined_exptime, atol=0.001))
+```
+
+
+### 7. Retrieve Observation Metadata for Individual Dither Spectra
+
+This cell extracts observation metadata from the FITS headers of the individual dither spectra associated with the selected object.
+
+Using the previously extracted `hdu_number`, the code identifies the corresponding dither spectra and retrieves their pointing ID (`PTGID`), grism wheel position (`GWA_POS`), detector ID (`DET_ID`), dither ID (`DITH_ID`), and exposure time (`EXPTIME`).
+
+The extracted information is organized into an Astropy table (`dither_info`), sorted by pointing ID, and displayed along with the total number of dithers.
+
+These metadata will be used in the following cell to match individual dither exposures with their observation dates and times from the Euclid DR1 archive.
+
+```python
+rows = []
+
+with fits.open(source4_filepath) as hdul:
+
+    for hdu in hdul:
+
+        if (
+            hdu.name.startswith(f"{hdu_number}_DITH1D_")
+            and hdu.name.endswith("_SIGNAL")
+        ):
+
+            hdr = hdu.header
+
+            rows.append({
+                "PTGID": hdr["PTGID"],
+                "GWA_POS": hdr["GWA_POS"].strip(),
+                "DET_ID": hdr["DET_ID"],
+                "DITH_ID": hdr["DITH_ID"],
+                "EXPTIME": hdr["EXPTIME"],
+            })
+
+dither_info = Table(rows=rows)
+dither_info.sort("PTGID")
+
+print("Number of dithers:", len(dither_info))
+dither_info.pprint_all()
+```
+
+
+### 8. Retrieve Observation Dates and Times for Individual Dither Spectra
+
+This cell retrieves the observation dates and times of the individual dither spectra associated with the selected object from the Euclid DR1 `dr1.raw_frame` catalog.
+
+Using the pointing IDs (`PTGID`) extracted in the previous cell, the code queries the catalog for the corresponding observation times in Modified Julian Date (`obs_time_mjd`) and UTC (`obs_time_utc`). The grism wheel positions are automatically selected based on the previously specified grism (`RGS` or `BGS`).
+
+The retrieved observation metadata are matched to the individual dither spectra using their pointing IDs (`PTGID`) and grism wheel positions (`GWA_POS`). Before matching, the code checks whether each pointing/grism combination is unique and reports a warning if duplicate records are found.
+
+The final matched table is sorted by observation time (`obs_time_mjd`) and displays the observation metadata, exposure times, and corresponding dates and times for the individual dithers.
+
+```python
+# Get pointing IDs from the previously created dither_info
+pointing_ids = sorted(set(int(x) for x in dither_info["PTGID"]))
+ids = ", ".join(map(str, pointing_ids))
+
+# Select grism wheel positions automatically
+grism_positions = (
+    "'RGS000', 'RGS180', 'RGS270'"
+    if grism == "RGS"
+    else "'BGS000', 'BGS180', 'BGS270'"
+)
+
+query = f"""
+SELECT
+    pointing_id,
+    grism_wheel_pos,
+    obs_time_mjd,
+    obs_time_utc
+FROM dr1.raw_frame
+WHERE pointing_id IN ({ids})
+  AND grism_wheel_pos IN ({grism_positions})
+"""
+
+job = Euclid.launch_job_async(query)
+obs_times = Table(job.get_results())
+
+obs_times.rename_column("pointing_id", "PTGID")
+obs_times.rename_column("grism_wheel_pos", "GWA_POS")
+
+# Normalize grism position strings
+obs_times["GWA_POS"] = [
+    str(x).strip() for x in obs_times["GWA_POS"]
+]
+
+# Check whether each pointing/grism combination is unique
+keys = ["PTGID", "GWA_POS"]
+
+unique_obs = unique(obs_times, keys=keys)
+
+if len(unique_obs) != len(obs_times):
+    print("WARNING: Duplicate pointing/grism records found.")
+    print("Additional metadata is needed to distinguish exposures.")
+else:
+    # Match FITS dithers with observation metadata
+    matched = join(
+        dither_info,
+        obs_times,
+        keys=keys,
+        join_type="left"
+    )
+
+    matched.sort("obs_time_mjd")
+
+    print("Object ID:", object_id)
+    print("Grism:", grism)
+    print("Number of FITS dithers:", len(dither_info))
+    print("Number of matched rows:", len(matched))
+
+    matched.pprint_all()
+```
