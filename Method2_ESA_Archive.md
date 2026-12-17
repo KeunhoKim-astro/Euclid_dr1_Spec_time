@@ -9,7 +9,7 @@ The query performs the following operations:
 3. Converts `tile_index_list` into a string using `CAST()` and identifies the corresponding tile using `LIKE`.
 4. Joins the two metadata tables and retrieves the reference, first, and last observation dates and times.
 
-The entire procedure can be performed using a single ADQL query in the [ESA Euclid Science Archive](https://eas.esac.esa.int/sas/), without requiring Python, ESA Datalabs, or downloading FITS files.
+The entire procedure can be performed using a single ADQL query in the [ESA Euclid Science Archive](https://eas.esac.esa.int/sas/)
 
 ### ADQL query
 
