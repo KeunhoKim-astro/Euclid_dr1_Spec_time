@@ -16,10 +16,15 @@ The entire procedure can be performed using a single ADQL query in the [ESA Eucl
 ```sql
 SELECT DISTINCT
     dr1spe.source_id,
+    dr1spe.datalabs_path,
+    dr1spe.file_name,
+    dr1spe.hdu_index,
+    dr1spe.lambda_range,
     CAST(
         SUBSTRING(dr1spe.datalabs_path, 47)
         AS BIGINT
     ) AS tile_index,
+    mer.tile_index_list,
     mer.reference_observation_date_time,
     mer.first_observation_date_time,
     mer.last_observation_date_time
@@ -37,8 +42,7 @@ To retrieve the observation times for a different object, simply replace the `so
 
 **Notes:**
 
-- `SELECT DISTINCT` removes duplicate rows when multiple spectra are associated with the same tile and observation times.
+- `SELECT DISTINCT` removes identical rows across all selected columns. Separate RGS and BGS entries are retained.
 - `SUBSTRING()` assumes a consistent directory path structure.
 - `LIKE` performs substring matching rather than exact list membership matching.
 - The retrieved observation times are associated with the MER tile, rather than directly with the individual spectral dithers, as in Method 1.
-```
